@@ -15,7 +15,7 @@
         <bpmn:startEvent id="start-event" name="Process started">
             <bpmn:outgoing>Flow_1</bpmn:outgoing>
         </bpmn:startEvent>
-        <bpmn:serviceTask id="time-api-sample-action" name="Call Time API via sample plugin">
+        <bpmn:serviceTask id="time-api-sample-action" name="Call Time API via REST API plugin">
             <bpmn:incoming>Flow_1</bpmn:incoming>
             <bpmn:outgoing>Flow_2</bpmn:outgoing>
         </bpmn:serviceTask>

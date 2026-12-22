@@ -14,12 +14,10 @@
  * limitations under the License.
  */
 
-package com.ritense.valtimoplugins.sampleplugin
+import {PluginConfigurationData} from "@valtimo/plugin";
 
-import org.junit.jupiter.api.Test
-
-internal class ApplicationStartIT : BaseIntegrationTest() {
-    @Test
-    fun `should start application`() {
-    }
+interface RestApiPluginConfig extends PluginConfigurationData {
+  apiUrl: string;
 }
+
+export {RestApiPluginConfig};

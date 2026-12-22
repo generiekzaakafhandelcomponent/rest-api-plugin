@@ -15,7 +15,7 @@
  */
 
 dockerCompose {
-    setProjectName("sample-plugin")
+    setProjectName("rest-api")
     isRequiredBy(project.tasks.test)
 
     tasks.test {

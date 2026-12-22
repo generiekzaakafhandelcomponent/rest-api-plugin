@@ -1,6 +1,6 @@
 spring:
   application:
-    name: gzac-plugin-template
+    name: rest-api-plugin
   profiles:
     active: dev
   jackson:
