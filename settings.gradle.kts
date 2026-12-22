@@ -1,4 +1,4 @@
-rootProject.name = "gzac-plugin-template"
+rootProject.name = "rest-api-plugin"
 include(
     "backend",
     "backend:app",

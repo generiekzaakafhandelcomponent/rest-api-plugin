@@ -15,11 +15,10 @@
  */
 
 /*
- * Public API Surface of sample-plugin
+ * Public API Surface of rest-api
  */
 
-export * from "./lib/plugins/sample-plugin/models";
-export * from "./lib/plugins/sample-plugin/sample-plugin-module";
-export * from "./lib/plugins/sample-plugin/sample-plugin.specification";
-export * from "./lib/plugins/sample-plugin/components/sample-plugin-configuration/sample-plugin-configuration.component";
-export * from "./lib/plugins/sample-plugin/components/sample-action-configuration/sample-action-configuration.component";
+export * from "./lib/plugins/rest-api-plugin/models";
+export * from "./lib/plugins/rest-api-plugin/rest-api-plugin-module";
+export * from "./lib/plugins/rest-api-plugin/rest-api-plugin.specification";
+export * from "./lib/plugins/rest-api-plugin/components/rest-api-plugin-configuration/rest-api-plugin-configuration.component";
