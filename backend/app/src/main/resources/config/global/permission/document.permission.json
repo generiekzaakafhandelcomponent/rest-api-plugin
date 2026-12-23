@@ -10,7 +10,8 @@
             "claim",
             "assign",
             "assignable",
-            "export"
+            "export",
+            "inspect"
         ],
         "roleKey": "ROLE_ADMIN"
     },

@@ -4,7 +4,7 @@
         "title": "REST API plugin (Autodeployed)",
         "pluginDefinitionKey": "rest-api",
         "properties": {
-            "apiUrl": "https://timeapi.io/api/time/current/zone?timeZone=Europe/Amsterdam",
+            "apiUrl": "https://httpbin.org",
             "authType": "NONE"
         }
     }
