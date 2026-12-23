@@ -17,19 +17,25 @@
 package com.ritense.valtimoplugins.restapi.autoconfiguration
 
 import com.ritense.plugin.service.PluginService
+import com.ritense.valtimoplugins.restapi.client.RestApiClient
 import com.ritense.valtimoplugins.restapi.plugin.RestApiPluginFactory
+import com.ritense.valueresolver.ValueResolverService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean
+import org.springframework.web.client.RestClient
 
 @AutoConfiguration
 class RestApiAutoConfiguration {
-
+    @Bean
+    @ConditionalOnMissingBean(RestApiClient::class)
+    fun restApiClient(): RestApiClient = RestApiClient(RestClient.create())
 
     @Bean
     @ConditionalOnMissingBean(RestApiPluginFactory::class)
     fun restApiPluginFactory(
         pluginService: PluginService,
-    ): RestApiPluginFactory = RestApiPluginFactory(pluginService)
-
+        restApiClient: RestApiClient,
+        valueResolver: ValueResolverService,
+    ): RestApiPluginFactory = RestApiPluginFactory(pluginService, restApiClient, valueResolver)
 }

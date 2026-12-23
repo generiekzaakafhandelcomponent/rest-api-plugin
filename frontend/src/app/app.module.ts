@@ -20,27 +20,8 @@ import {AnalyseModule} from "@valtimo/analyse";
 import {AppComponent} from "./app.component";
 import {AppRoutingModule} from "./app-routing.module";
 import {
-  BesluitenApiPluginModule,
-  besluitenApiPluginSpecification,
-  CatalogiApiPluginModule,
-  catalogiApiPluginSpecification,
-  DocumentenApiPluginModule,
-  documentenApiPluginSpecification,
-  NotificatiesApiPluginModule,
-  notificatiesApiPluginSpecification,
-  ObjectenApiPluginModule,
-  objectenApiPluginSpecification,
-  ObjectTokenAuthenticationPluginModule,
-  objectTokenAuthenticationPluginSpecification,
-  ObjecttypenApiPluginModule,
-  objecttypenApiPluginSpecification,
-  OpenNotificatiesPluginModule,
-  openNotificatiesPluginSpecification,
-  OpenZaakPluginModule,
-  openZaakPluginSpecification,
   PLUGINS_TOKEN,
-  ZakenApiPluginModule,
-  zakenApiPluginSpecification,
+
 } from "@valtimo/plugin";
 import {BootstrapModule} from "@valtimo/bootstrap";
 import {
@@ -82,8 +63,6 @@ import {LoggerModule} from "ngx-logger";
 import {LoggingModule} from "@valtimo/logging";
 import {MigrationModule} from "@valtimo/migration";
 import {MilestoneModule} from "@valtimo/milestone";
-import {ObjectManagementModule} from "@valtimo/object-management";
-import {ObjectModule} from "@valtimo/object";
 import {PluginManagementModule} from "@valtimo/plugin-management";
 import {ProcessLinkModule} from "@valtimo/process-link";
 import {ProcessManagementModule} from "@valtimo/process-management";
@@ -124,15 +103,13 @@ export function tabsFactory() {
     CaseManagementModule,
     CaseMigrationModule,
     CaseModule.forRoot(tabsFactory),
-    BesluitenApiPluginModule,
-    CatalogiApiPluginModule,
+
     ChoiceFieldModule,
     CommonModule,
     ConfigModule.forRoot(environment),
     DashboardManagementModule,
     DashboardModule,
     DecisionModule,
-    DocumentenApiPluginModule,
     DocumentModule,
     FormManagementModule,
     FormModule,
@@ -144,14 +121,6 @@ export function tabsFactory() {
     MenuModule,
     MigrationModule,
     MilestoneModule,
-    NotificatiesApiPluginModule,
-    ObjectenApiPluginModule,
-    ObjectManagementModule,
-    ObjectModule,
-    ObjectTokenAuthenticationPluginModule,
-    ObjecttypenApiPluginModule,
-    OpenNotificatiesPluginModule,
-    OpenZaakPluginModule,
     PluginManagementModule,
     ProcessLinkModule,
     ProcessManagementModule,
@@ -174,24 +143,12 @@ export function tabsFactory() {
     TranslationManagementModule,
     ValuePathSelectorComponent,
     WidgetModule,
-    ZakenApiPluginModule,
-    ZgwModule,
   ],
   providers: [
     {
       provide: PLUGINS_TOKEN,
       useValue: [
-        besluitenApiPluginSpecification,
-        catalogiApiPluginSpecification,
-        documentenApiPluginSpecification,
-        notificatiesApiPluginSpecification,
-        objectTokenAuthenticationPluginSpecification,
-        objectenApiPluginSpecification,
-        objecttypenApiPluginSpecification,
-        openNotificatiesPluginSpecification,
-        openZaakPluginSpecification,
         restApiPluginSpecification,
-        zakenApiPluginSpecification,
       ],
     },
   ],

@@ -25,6 +25,8 @@ dockerCompose {
 
 val kotlinLoggingVersion: String by project
 val mockitoKotlinVersion: String by project
+val nimbusJoseJwtVersion: String by project
+val okhttpVersion: String by project
 val valtimoVersion: String by project
 val operatonVersion: String by project
 
@@ -32,18 +34,26 @@ dependencies {
     compileOnly("com.ritense.valtimo:plugin-valtimo")
     compileOnly("com.ritense.valtimo:process-document")
     compileOnly("com.ritense.valtimo:contract")
+    compileOnly("com.ritense.valtimo:value-resolver")
     compileOnly("org.operaton.bpm:operaton-engine:$operatonVersion")
     compileOnly("org.springframework.boot:spring-boot-autoconfigure")
     compileOnly("org.springframework.boot:spring-boot-starter-web")
 
     compileOnly("io.github.oshai:kotlin-logging:$kotlinLoggingVersion")
 
+    implementation("com.nimbusds:nimbus-jose-jwt:$nimbusJoseJwtVersion")
+
     // Testing
+    testImplementation("com.ritense.valtimo:core")
     testImplementation("com.ritense.valtimo:plugin-valtimo")
     testImplementation("com.ritense.valtimo:process-document")
     testImplementation("com.ritense.valtimo:building-block")
     testImplementation("com.ritense.valtimo:local-resource")
     testImplementation("com.ritense.valtimo:test-utils-common")
+    testImplementation("com.ritense.valtimo:value-resolver")
+    testImplementation("org.operaton.bpm:operaton-engine:$operatonVersion")
+    testImplementation("org.operaton.bpm:operaton-engine-spring:$operatonVersion")
+    testImplementation("org.operaton.bpm.springboot:operaton-bpm-spring-boot-starter:$operatonVersion")
 
     testImplementation("org.springframework.boot:spring-boot-starter-web")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -52,8 +62,10 @@ dependencies {
 
     testImplementation("org.mockito:mockito-core")
     testImplementation("org.mockito.kotlin:mockito-kotlin:$mockitoKotlinVersion")
+    testImplementation("com.squareup.okhttp3:mockwebserver:$okhttpVersion")
 
     testImplementation("org.postgresql:postgresql")
+    testImplementation("com.h2database:h2")
 
     testImplementation("org.jetbrains.kotlin:kotlin-test")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")

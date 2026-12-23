@@ -16,8 +16,26 @@
 
 import {PluginConfigurationData} from "@valtimo/plugin";
 
+type AuthType = "NONE" | "CLIENT_SECRET" | "PRIVATE_KEY_JWT";
+
 interface RestApiPluginConfig extends PluginConfigurationData {
   apiUrl: string;
+  authType: AuthType;
+  tokenUrl?: string;
+  tenantId?: string;
+  clientId?: string;
+  clientSecret?: string;
+  privateKey?: string;
+  certificate?: string;
+  resourceUri?: string;
 }
 
-export {RestApiPluginConfig};
+interface RestPostActionConfig {
+  path: string;
+  body?: string;
+  resultProcessVariableName: string;
+  handledStatusCodes?: string;
+  bpmnErrors?: string;
+}
+
+export {AuthType, RestApiPluginConfig, RestPostActionConfig};
