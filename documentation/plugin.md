@@ -1,10 +1,8 @@
-# Plugin Documentation
-
-<!-- Use this page to document your plugin. Below is a suggested structure. -->
+# REST API plugin
 
 ## Overview
 
-This is a REST API plugin demonstrating an API call action. It fetches data from a time API endpoint.
+The REST API plugin calls a REST API from a BPMN service task.
 
 ## Dependencies
 
@@ -50,22 +48,144 @@ import {
 
 ## Configuration
 
-List the plugin configuration properties and how to set them.
+| Property      | Type   | Required                                       | Description                                                                                                      |
+|---------------|--------|------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| apiUrl        | string | Yes                                            | Base URL of the REST API, e.g. `https://api.example.com`. Actions only add a path, so the access token is only sent to this host |
+| authType      | enum   | Yes                                            | `NONE`, `CLIENT_SECRET` or `PRIVATE_KEY_JWT`                                                                     |
+| tokenUrl      | string | `CLIENT_SECRET` with another identity provider | OAuth2 token endpoint of an identity provider other than Microsoft Entra ID. Leave empty for Entra ID            |
+| tenantId      | GUID   | `PRIVATE_KEY_JWT`, Entra `CLIENT_SECRET`       | Directory (tenant) ID of the Entra ID app registration                                                           |
+| clientId      | string | `CLIENT_SECRET`, `PRIVATE_KEY_JWT`             | Client (application) ID                                                                                          |
+| clientSecret  | string | `CLIENT_SECRET`                                | Client secret (stored as a secret)                                                                               |
+| privateKey    | PEM    | `PRIVATE_KEY_JWT`                              | RSA private key (at least 2048 bits) as PKCS#8 (`BEGIN PRIVATE KEY`, preferred) or PKCS#1 (`BEGIN RSA PRIVATE KEY`). Not encrypted. Stored as a secret |
+| certificate   | PEM    | `PRIVATE_KEY_JWT`                              | Public certificate (`BEGIN CERTIFICATE`) of `privateKey`, as uploaded to the app registration                     |
+| resourceUri   | string | `PRIVATE_KEY_JWT`, Entra `CLIENT_SECRET`       | The API to call, e.g. `https://graph.microsoft.com` or `api://<app-id>`. The scope is always `{resourceUri}/.default` |
 
-| Property | Type   | Required | Description                          |
-|----------|--------|----------|--------------------------------------|
-| apiUrl   | string | Yes      | The URL of the time API to call      |
+Properties of other auth types are ignored. The configuration is validated when it is saved; an invalid property fails
+the save with an error that starts with the property name, e.g. `tenantId: must be a GUID (directory/tenant ID)`.
+
+### Auth types
+
+**`NONE`**: the REST API is called without an `Authorization` header.
+
+**`CLIENT_SECRET`**: OAuth2 client credentials flow with a client secret. The access token is sent as
+`Authorization: Bearer <token>`.
+
+- With `tokenUrl` (any OAuth2 identity provider, e.g. Keycloak): the token is requested from `tokenUrl` with the client
+  credentials as HTTP Basic authentication and no scope.
+- Without `tokenUrl` (Microsoft Entra ID): the token is requested from
+  `https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token` with `client_id`, `client_secret` and
+  `scope={resourceUri}/.default` in the form body.
+
+**`PRIVATE_KEY_JWT`**: OAuth2 client credentials flow against Microsoft Entra ID, authenticated with a signed client
+assertion ([RFC 7523](https://www.rfc-editor.org/rfc/rfc7523)) instead of a secret. For every token request the plugin
+signs a new JWT with `privateKey` (RS256) with:
+
+- header: `alg=RS256`, `typ=JWT`, `x5t` (SHA-1) and `x5t#S256` (SHA-256) thumbprints of `certificate`
+- claims: `iss` and `sub` = `clientId`, `aud` = the token endpoint, `iat`, `nbf`, `exp` = `iat` + 2 minutes, a random `jti`
+
+Only application permissions are supported (no delegated permissions or user context). For both Entra ID variants
+the plugin rejects an access token whose `tid` claim differs from `tenantId`, whose `idtyp` claim is present and not `app` (custom APIs
+usually omit `idtyp`, which is accepted), or that has an `scp` claim (only user tokens have one).
+
+### Token handling
+
+- Access tokens are cached per configuration and refreshed when less than 30 seconds of their lifetime remain.
+  Concurrent service tasks share one token request.
+- When the REST API responds with HTTP 401, the cached token is discarded and the request is retried exactly
+  once with a new token.
+- Token endpoint errors (e.g. `invalid_client`, `unauthorized_client`) fail the service task with the OAuth2 error code
+  and the `AADSTS` code, e.g. `Token request to login.microsoftonline.com failed with HTTP 401: invalid_client (AADSTS700027)`.
+  Camunda's retry policy then applies and an incident is created. The message never contains the private key, client
+  secret, client assertion or access token.
+- HTTP 5xx responses and network errors from the token endpoint are retried up to 3 attempts with exponential backoff
+  before the service task fails.
+- Debug logging (`com.ritense.valtimoplugins.restapi`) shows the auth type, the token endpoint host and the token
+  expiry time.
+
+### Microsoft Entra ID setup for `PRIVATE_KEY_JWT`
+
+1. Create a key pair and a self-signed certificate, for example:
+   ```shell
+   openssl req -x509 -newkey rsa:2048 -nodes -keyout private-key.pem -out certificate.pem -days 365 -subj "/CN=valtimo-rest-api"
+   ```
+2. In the Azure portal, open the app registration (single tenant) and upload `certificate.pem` under
+   **Certificates & secrets > Certificates**.
+3. Under **API permissions**, add the **application permissions** the REST API requires and click
+   **Grant admin consent**.
+4. Copy the **Directory (tenant) ID** and **Application (client) ID** from the **Overview** page to `tenantId` and
+   `clientId`.
+5. In the plugin configuration, select `PRIVATE_KEY_JWT`, paste the contents of `private-key.pem` into `privateKey`
+   and of `certificate.pem` into `certificate`, and set `resourceUri` to the API (e.g. `https://graph.microsoft.com`).
+6. Check that the SHA-1 thumbprint shown below the certificate field equals the thumbprint shown in Azure.
+
+### Key rotation
+
+1. Create a new key pair and certificate, and upload the new certificate to the app registration next to the old one.
+2. Update the plugin configuration with the new `privateKey` and `certificate`. Check the shown thumbprint against Azure.
+3. Run a process that uses the configuration and verify that it succeeds.
+4. Delete the old certificate from the app registration.
 
 ## Actions
 
-### Time API test action
+### REST POST
 
-Sends a GET request to the configured API URL and returns the timezone response.
+Key: `rest-post`. POSTs a JSON body to `{apiUrl}/{path}`, with the access token of the configured authentication as
+bearer token (none for `authType` `NONE`), and stores the parsed JSON response in a process variable (`null` when
+the response is empty). On HTTP 401 the token is renewed and the request retried once; any other error status fails the
+service task, unless it is listed in `handledStatusCodes` or mapped in `bpmnErrors`.
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-|           |      |          |             |
+| Parameter                 | Type   | Required | Description                                                                                                  |
+|---------------------------|--------|----------|--------------------------------------------------------------------------------------------------------------|
+| path                      | string | Yes      | Path relative to `apiUrl`, e.g. `/api/v1/cases`. An absolute URL is refused                             |
+| body                      | string | No       | JSON body. String values with a value resolver prefix (e.g. `pv:caseId`) are resolved at any depth, also in arrays |
+| resultProcessVariableName | string | Yes      | Name of the process variable where the response is stored                                                    |
+| handledStatusCodes        | string | No       | Comma-separated HTTP error codes (400-599), e.g. `422,409`, that do not fail the task. See below            |
+| bpmnErrors                | string | No       | Comma-separated BPMN error code per HTTP error code or range, e.g. `422=VALIDATION_FAILED, 4xx=CLIENT_ERROR`. See below |
+
+#### Handling HTTP error codes in the process
+
+For a status listed in `handledStatusCodes` the task completes and the result variable holds
+`{"status": <code>, "body": <response body>}`. The body is parsed as JSON when possible, otherwise kept as text
+(`null` when empty). Route on it with an exclusive gateway after the task, e.g. `${result.status == 422}`; this
+assumes the success response is a JSON object, which then simply has no `status` (unless the API itself returns one).
+
+#### Mapping HTTP error codes to BPMN errors
+
+For a status mapped in `bpmnErrors` the result variable is stored in the same way, and the action then throws a BPMN
+error with the mapped error code, which an error boundary event on the task or on a surrounding subprocess can catch.
+An exact code (`422`) wins over a range (`4xx` or `5xx`), and `bpmnErrors` wins over `handledStatusCodes`. An invalid
+mapping fails the task before the request is sent.
+
+```mermaid
+flowchart LR
+    A[REST POST<br/>bpmnErrors = 422=VALIDATION_FAILED] --> B[Next task]
+    A -. error boundary VALIDATION_FAILED .-> C[Handle validation error]
+```
+
+- **Catch every mapped error code.** When no boundary event catches a BPMN error, Operaton ends the process path
+  without creating an incident.
+- Map `5xx` only on purpose: these errors are often temporary, and a BPMN error skips the engine's retries.
+- Timeouts, network errors and failed token requests have no HTTP status of the API and always fail the task.
+- Tested with Valtimo 13.58. Versions in which `OperatonEventListener` is `@Transactional` (e.g. 13.1.3) roll back the
+  transaction instead of following the boundary event.
 
 ## Usage
 
-Explain how to use the plugin in a process, with examples if applicable.
+Link a service task to the `rest-post` action, either in the process link screen or as auto-deployed configuration:
+
+```json
+{
+    "activityId": "create-case",
+    "activityType": "bpmn:ServiceTask:start",
+    "processLinkType": "plugin",
+    "pluginDefinitionKey": "rest-api",
+    "pluginActionDefinitionKey": "rest-post",
+    "pluginConfigurationId": "<plugin configuration id>",
+    "actionProperties": {
+        "path": "/api/v1/cases",
+        "body": "{\"id\": \"pv:caseId\"}",
+        "resultProcessVariableName": "result",
+        "handledStatusCodes": "422"
+    }
+}
+```

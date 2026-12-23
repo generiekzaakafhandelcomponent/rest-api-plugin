@@ -17,13 +17,14 @@
 import {NgModule} from "@angular/core";
 import {CommonModule} from "@angular/common";
 import {PluginTranslatePipeModule} from "@valtimo/plugin";
-import {FormModule, InputModule as ValtimoInputModule} from "@valtimo/components";
+import {FormModule, InputModule as ValtimoInputModule, EditorModule, SelectModule} from "@valtimo/components";
 import {RestApiPluginConfigurationComponent} from "./components/rest-api-plugin-configuration/rest-api-plugin-configuration.component";
+import {RestPostActionConfigurationComponent} from "./components/rest-post-action-configuration/rest-post-action-configuration.component";
 
 @NgModule({
-  declarations: [RestApiPluginConfigurationComponent],
-  imports: [CommonModule, PluginTranslatePipeModule, FormModule, ValtimoInputModule],
-  exports: [RestApiPluginConfigurationComponent],
+  declarations: [RestApiPluginConfigurationComponent, RestPostActionConfigurationComponent],
+  imports: [CommonModule, PluginTranslatePipeModule, FormModule, ValtimoInputModule, EditorModule, SelectModule],
+  exports: [RestApiPluginConfigurationComponent, RestPostActionConfigurationComponent],
 })
 export class RestApiPluginModule {
 }

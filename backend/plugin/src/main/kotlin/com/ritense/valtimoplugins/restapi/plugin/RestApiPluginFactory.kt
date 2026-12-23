@@ -19,6 +19,8 @@ package com.ritense.valtimoplugins.restapi.plugin
 import com.ritense.plugin.PluginFactory
 import com.ritense.plugin.service.PluginService
 import com.ritense.valtimo.contract.annotation.SkipComponentScan
+import com.ritense.valtimoplugins.restapi.client.RestApiClient
+import com.ritense.valueresolver.ValueResolverService
 import org.springframework.stereotype.Component
 
 /**
@@ -29,6 +31,8 @@ import org.springframework.stereotype.Component
 @Component
 class RestApiPluginFactory(
     pluginService: PluginService,
+    private val restApiClient: RestApiClient,
+    private val valueResolver: ValueResolverService,
 ) : PluginFactory<RestApiPlugin>(pluginService) {
-    override fun create(): RestApiPlugin = RestApiPlugin()
+    override fun create(): RestApiPlugin = RestApiPlugin(restApiClient, valueResolver)
 }
