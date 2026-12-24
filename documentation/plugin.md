@@ -99,8 +99,10 @@ usually omit `idtyp`, which is accepted), or that has an `scp` claim (only user 
   secret, client assertion or access token.
 - HTTP 5xx responses and network errors from the token endpoint are retried up to 3 attempts with exponential backoff
   before the service task fails.
-- Debug logging (`com.ritense.valtimoplugins.restapi`) shows the auth type, the token endpoint host and the token
-  expiry time.
+- Debug logging (`com.ritense.valtimoplugins.restapi`) shows the auth type, the token endpoint host, the token
+  expiry time and the actual URL of every REST call, e.g. `Calling GET https://api.example.com/cases/123?status=open`.
+  These URLs can contain personal data, so do not leave debug logging on in production. At info level the plugin logs
+  the path as configured, e.g. `/cases/{pv:caseId}`.
 
 ### Microsoft Entra ID setup for `PRIVATE_KEY_JWT`
 
@@ -136,11 +138,44 @@ service task, unless it is listed in `handledStatusCodes` or mapped in `bpmnErro
 
 | Parameter                 | Type   | Required | Description                                                                                                  |
 |---------------------------|--------|----------|--------------------------------------------------------------------------------------------------------------|
-| path                      | string | Yes      | Path relative to `apiUrl`, e.g. `/api/v1/cases`. An absolute URL is refused                             |
+| path                      | string | Yes      | Path relative to `apiUrl`, e.g. `/api/v1/cases`. An absolute URL is refused. May contain [value resolvers](#value-resolvers-in-the-path)                             |
 | body                      | string | No       | JSON body. String values with a value resolver prefix (e.g. `pv:caseId`) are resolved at any depth, also in arrays |
 | resultProcessVariableName | string | Yes      | Name of the process variable where the response is stored                                                    |
 | handledStatusCodes        | string | No       | Comma-separated HTTP error codes (400-599), e.g. `422,409`, that do not fail the task. See below            |
 | bpmnErrors                | string | No       | Comma-separated BPMN error code per HTTP error code or range, e.g. `422=VALIDATION_FAILED, 4xx=CLIENT_ERROR`. See below |
+
+### REST GET
+
+Key: `rest-get`. GETs `{apiUrl}/{path}` and stores the parsed JSON response in a process variable (`null` when the
+response is empty). Authentication, the retry on HTTP 401 and error handling are the same as for [REST POST](#rest-post).
+
+| Parameter                 | Type   | Required | Description                                                                                                  |
+|---------------------------|--------|----------|--------------------------------------------------------------------------------------------------------------|
+| path                      | string | Yes      | Path relative to `apiUrl`, e.g. `/api/v1/cases`. An absolute URL is refused. May contain [value resolvers](#value-resolvers-in-the-path)                                  |
+| queryParameters           | string | No       | JSON object, e.g. `{"caseId": "pv:caseId", "tag": ["a", "b"]}`. Values with a value resolver prefix are resolved. Values are URL-encoded, a list becomes a repeated parameter and `null` is left out |
+| resultProcessVariableName | string | Yes      | Name of the process variable where the response is stored                                                    |
+| handledStatusCodes        | string | No       | Same as for REST POST, e.g. `404`                                                                            |
+| bpmnErrors                | string | No       | Same as for REST POST, e.g. `404=NOT_FOUND`                                                                  |
+
+### Value resolvers in the path
+
+Both actions accept value resolvers in braces in `path`:
+
+| path                                 | Example of the called URL                  |
+|--------------------------------------|--------------------------------------------|
+| `/cases/{pv:caseId}/notes`           | `{apiUrl}/cases/123/notes`                 |
+| `/customers/{doc:/customer/id}`      | `{apiUrl}/customers/42`                    |
+| `/cases?reference={pv:reference}`    | `{apiUrl}/cases?reference=A%26B`           |
+
+- Values are URL-encoded, so a `/` or `?` in a value cannot change the path.
+- The task fails before the request is sent when a value is empty, `.` or `..`, or when the text in braces is not a value
+  resolver.
+- Without braces a value resolver only works as the complete path, e.g. `pv:casePath`. That value is used as a path, so
+  a `/` in it is kept.
+
+### HTTP errors
+
+These options work the same for both actions.
 
 #### Handling HTTP error codes in the process
 
@@ -171,7 +206,7 @@ flowchart LR
 
 ## Usage
 
-Link a service task to the `rest-post` action, either in the process link screen or as auto-deployed configuration:
+Link a service task to the `rest-post` or `rest-get` action, either in the process link screen or as auto-deployed configuration:
 
 ```json
 {
@@ -187,5 +222,16 @@ Link a service task to the `rest-post` action, either in the process link screen
         "resultProcessVariableName": "result",
         "handledStatusCodes": "422"
     }
+}
+```
+
+For `rest-get`, the `actionProperties` are for example:
+
+```json
+{
+    "path": "/api/v1/cases",
+    "queryParameters": "{\"caseId\": \"pv:caseId\"}",
+    "resultProcessVariableName": "result",
+    "bpmnErrors": "404=NOT_FOUND"
 }
 ```

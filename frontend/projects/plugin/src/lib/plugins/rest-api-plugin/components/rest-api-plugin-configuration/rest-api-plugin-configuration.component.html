@@ -25,6 +25,7 @@
   <v-input
     name="configurationTitle"
     [title]="'configurationTitle' | pluginTranslate: pluginId | async"
+    [tooltip]="'configurationTitleTooltip' | pluginTranslate: pluginId | async"
     [margin]="true"
     [disabled]="obs.disabled"
     [defaultValue]="obs.prefill?.configurationTitle"
@@ -47,6 +48,7 @@
   <v-select
     name="authType"
     [title]="'authType' | pluginTranslate: pluginId | async"
+    [tooltip]="'authTypeTooltip' | pluginTranslate: pluginId | async"
     [margin]="true"
     [items]="[
       {id: 'NONE', text: ('authTypeNone' | pluginTranslate: pluginId | async) || 'NONE'},
@@ -82,6 +84,7 @@
     <v-input
       name="tenantId"
       [title]="'tenantId' | pluginTranslate: pluginId | async"
+      [tooltip]="'tenantIdTooltip' | pluginTranslate: pluginId | async"
       [margin]="true"
       [disabled]="obs.disabled"
       [defaultValue]="obs.prefill?.tenantId"
@@ -108,6 +111,7 @@
     <v-input
       name="clientId"
       [title]="'clientId' | pluginTranslate: pluginId | async"
+      [tooltip]="'clientIdTooltip' | pluginTranslate: pluginId | async"
       [margin]="true"
       [disabled]="obs.disabled"
       [defaultValue]="obs.prefill?.clientId"
@@ -120,6 +124,7 @@
     <v-input
       name="clientSecret"
       [title]="'clientSecret' | pluginTranslate: pluginId | async"
+      [tooltip]="'clientSecretTooltip' | pluginTranslate: pluginId | async"
       [margin]="true"
       [disabled]="obs.disabled"
       [defaultValue]="obs.prefill?.clientSecret"

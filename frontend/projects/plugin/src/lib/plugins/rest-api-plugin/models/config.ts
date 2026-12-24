@@ -30,6 +30,14 @@ interface RestApiPluginConfig extends PluginConfigurationData {
   resourceUri?: string;
 }
 
+interface RestGetActionConfig {
+  path: string;
+  queryParameters?: string;
+  resultProcessVariableName: string;
+  handledStatusCodes?: string;
+  bpmnErrors?: string;
+}
+
 interface RestPostActionConfig {
   path: string;
   body?: string;
@@ -38,4 +46,4 @@ interface RestPostActionConfig {
   bpmnErrors?: string;
 }
 
-export {AuthType, RestApiPluginConfig, RestPostActionConfig};
+export {AuthType, RestApiPluginConfig, RestGetActionConfig, RestPostActionConfig};

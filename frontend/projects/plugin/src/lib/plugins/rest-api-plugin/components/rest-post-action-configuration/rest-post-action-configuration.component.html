@@ -18,6 +18,7 @@
   <v-input
     name="path"
     [title]="'path' | pluginTranslate: pluginId | async"
+    [tooltip]="'pathTooltip' | pluginTranslate: pluginId | async"
     [margin]="true"
     [disabled]="obs.disabled"
     [defaultValue]="path$ | async"
@@ -30,6 +31,7 @@
   <v-input
     name="resultProcessVariableName"
     [title]="'resultProcessVariableName' | pluginTranslate: pluginId | async"
+    [tooltip]="'resultProcessVariableNameTooltip' | pluginTranslate: pluginId | async"
     [margin]="true"
     [disabled]="obs.disabled"
     [defaultValue]="resultProcessVariableName$ | async"
@@ -62,7 +64,10 @@
     (valueChange)="onBpmnErrorsChange($event)"
   ></v-input>
 
-  <p class="v-label">{{ 'body' | pluginTranslate: pluginId | async }}</p>
+  <v-input-label
+    [title]="'body' | pluginTranslate: pluginId | async"
+    [tooltip]="'bodyTooltip' | pluginTranslate: pluginId | async"
+  ></v-input-label>
   <valtimo-editor
     [model]="bodyModel$ | async"
     [disabled]="obs.disabled"

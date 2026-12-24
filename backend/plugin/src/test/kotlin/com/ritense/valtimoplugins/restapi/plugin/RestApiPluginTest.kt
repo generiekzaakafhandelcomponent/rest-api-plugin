@@ -28,9 +28,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.operaton.bpm.engine.delegate.BpmnError
 import org.operaton.bpm.engine.delegate.DelegateExecution
@@ -74,7 +76,7 @@ internal class RestApiPluginTest {
         whenever(valueResolver.supportsValue(any())).thenAnswer { (it.arguments[0] as String).startsWith("pv:") }
         whenever(valueResolver.resolveValues(PROCESS_INSTANCE_ID, execution, listOf("pv:caseId", "pv:tag")))
             .thenReturn(mapOf("pv:caseId" to "123", "pv:tag" to "urgent"))
-        whenever(restApiClient.post(any(), any(), any())).thenReturn(mapOf("ok" to true))
+        whenever(restApiClient.post(any(), any(), any(), any())).thenReturn(mapOf("ok" to true))
 
         plugin.restPost(
             execution,
@@ -94,7 +96,7 @@ internal class RestApiPluginTest {
     @Test
     fun `rest-post should store status and parsed body of a handled error status`() {
         configureOAuth2()
-        whenever(restApiClient.post(any(), anyOrNull(), any())).thenThrow(
+        whenever(restApiClient.post(any(), anyOrNull(), any(), any())).thenThrow(
             HttpClientErrorException.create(
                 HttpStatus.UNPROCESSABLE_CONTENT,
                 "",
@@ -112,7 +114,7 @@ internal class RestApiPluginTest {
     @Test
     fun `rest-post should store a non-json error body as text`() {
         configureOAuth2()
-        whenever(restApiClient.post(any(), anyOrNull(), any())).thenThrow(
+        whenever(restApiClient.post(any(), anyOrNull(), any(), any())).thenThrow(
             HttpServerErrorException.create(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "",
@@ -131,7 +133,7 @@ internal class RestApiPluginTest {
     fun `rest-post should rethrow an error status that is not handled`() {
         configureOAuth2()
         whenever(
-            restApiClient.post(any(), anyOrNull(), any()),
+            restApiClient.post(any(), anyOrNull(), any(), any()),
         ).thenThrow(HttpClientErrorException(HttpStatus.BAD_REQUEST))
 
         val e = assertThrows<HttpClientErrorException> { plugin.restPost(execution, "/cases", null, "result", "422") }
@@ -148,7 +150,7 @@ internal class RestApiPluginTest {
             assertThrows<IllegalArgumentException> { plugin.restPost(execution, "/cases", null, "result", "422,abc") }
 
         assertEquals("handledStatusCodes must be comma-separated HTTP error codes (400-599), got 'abc'", e.message)
-        verify(restApiClient, never()).post(any(), any(), any())
+        verify(restApiClient, never()).post(any(), any(), any(), any())
     }
 
     @Test
@@ -172,7 +174,7 @@ internal class RestApiPluginTest {
                 "result",
             )
         }
-        verify(restApiClient, never()).post(any(), any(), any())
+        verify(restApiClient, never()).post(any(), any(), any(), any())
     }
 
     @Test
@@ -184,7 +186,7 @@ internal class RestApiPluginTest {
 
     @Test
     fun `rest-post should throw the mapped bpmn error after storing the response`() {
-        whenever(restApiClient.post(any(), anyOrNull(), any()))
+        whenever(restApiClient.post(any(), anyOrNull(), any(), any()))
             .thenThrow(HttpClientErrorException(HttpStatus.CONFLICT))
 
         val e = assertThrows<BpmnError> { restPostWithErrors("4xx=CLIENT_ERROR, 409 = DUPLICATE") }
@@ -195,7 +197,7 @@ internal class RestApiPluginTest {
 
     @Test
     fun `rest-post should use the status range when the exact status is not mapped`() {
-        whenever(restApiClient.post(any(), anyOrNull(), any()))
+        whenever(restApiClient.post(any(), anyOrNull(), any(), any()))
             .thenThrow(HttpClientErrorException(HttpStatus.NOT_FOUND))
 
         val e = assertThrows<BpmnError> { restPostWithErrors("409=DUPLICATE,4xx=CLIENT_ERROR") }
@@ -205,7 +207,7 @@ internal class RestApiPluginTest {
 
     @Test
     fun `rest-post should rethrow an error status without bpmn error mapping`() {
-        whenever(restApiClient.post(any(), anyOrNull(), any()))
+        whenever(restApiClient.post(any(), anyOrNull(), any(), any()))
             .thenThrow(HttpServerErrorException(HttpStatus.BAD_GATEWAY))
 
         assertThrows<HttpServerErrorException> { restPostWithErrors("4xx=CLIENT_ERROR") }
@@ -217,7 +219,87 @@ internal class RestApiPluginTest {
         listOf("422", "200=OK", "422=", "422=A B", "422=A=B").forEach {
             assertThrows<IllegalArgumentException> { restPostWithErrors(it) }
         }
-        verify(restApiClient, never()).post(any(), anyOrNull(), any())
+        verify(restApiClient, never()).post(any(), anyOrNull(), any(), any())
+    }
+
+    @Test
+    fun `rest-get should resolve query parameters and store the response`() {
+        configureOAuth2()
+        whenever(valueResolver.supportsValue(any())).thenAnswer { (it.arguments[0] as String).startsWith("pv:") }
+        whenever(valueResolver.resolveValues(PROCESS_INSTANCE_ID, execution, listOf("pv:id", "pv:unset")))
+            .thenReturn(mapOf("pv:id" to "123", "pv:unset" to null))
+        whenever(restApiClient.get(any(), any(), any(), any())).thenReturn(listOf("found"))
+
+        plugin.restGet(
+            execution,
+            "/cases",
+            """{"id": "pv:id", "tag": ["a", "b"], "size": 10, "owner": "pv:unset"}""",
+            "result",
+        )
+
+        verify(restApiClient).get(
+            "https://api.example.com/cases",
+            mapOf("id" to listOf("123"), "tag" to listOf("a", "b"), "size" to listOf(10), "owner" to emptyList()),
+            OAUTH2,
+        )
+        verify(execution).setVariable("result", listOf("found"))
+    }
+
+    @Test
+    fun `rest-get should handle error statuses like rest-post`() {
+        whenever(restApiClient.get(any(), any(), any(), any()))
+            .thenThrow(HttpClientErrorException(HttpStatus.NOT_FOUND))
+
+        plugin.restGet(execution, "/cases/1", null, "handled", "404")
+        val e =
+            assertThrows<BpmnError> {
+                plugin.restGet(execution, "/cases/1", null, "mapped", bpmnErrors = "404=NOT_FOUND")
+            }
+        assertThrows<HttpClientErrorException> { plugin.restGet(execution, "/cases/1", null, "failed") }
+
+        assertEquals("NOT_FOUND", e.errorCode)
+        verify(execution).setVariable("handled", mapOf("status" to 404, "body" to null))
+        verify(execution).setVariable("mapped", mapOf("status" to 404, "body" to null))
+        verify(execution, never()).setVariable(eq("failed"), any())
+    }
+
+    @Test
+    fun `rest-get should refuse an absolute url and invalid query parameters before calling`() {
+        assertThrows<IllegalArgumentException> { plugin.restGet(execution, "https://evil.example.com", null, "result") }
+        listOf("""["a"]""", """{"a": {"b": 1}}""", """{"a": [["b"]]}""").forEach {
+            assertThrows<IllegalArgumentException> { plugin.restGet(execution, "/cases", it, "result") }
+        }
+        verify(restApiClient, never()).get(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `should pass value resolvers in the path as uri variables`() {
+        resolvePathValues("pv:id" to 123, "doc:/note/id" to "a/b")
+
+        plugin.restGet(execution, "/cases/{pv:id}/notes/{doc:/note/id}?ref={pv:id}", null, "result")
+        plugin.restPost(execution, "/cases/{pv:id}/notes/{doc:/note/id}?ref={pv:id}", null, "result")
+
+        val url = "https://api.example.com/cases/{p0}/notes/{p1}?ref={p0}"
+        val variables = mapOf("p0" to "123", "p1" to "a/b")
+        verify(restApiClient).get(url, emptyMap(), NoAuthentication, variables)
+        verify(restApiClient).post(url, null, NoAuthentication, variables)
+    }
+
+    @Test
+    fun `should refuse a path placeholder without usable value before calling`() {
+        listOf(null, " ", ".", "..").forEach {
+            resolvePathValues("pv:id" to it)
+            assertThrows<IllegalArgumentException> { plugin.restGet(execution, "/cases/{pv:id}", null, "result") }
+            assertThrows<IllegalArgumentException> { plugin.restPost(execution, "/cases/{pv:id}", null, "result") }
+        }
+        assertThrows<IllegalArgumentException> { plugin.restGet(execution, "/cases/{id}", null, "result") }
+        verifyNoInteractions(restApiClient)
+    }
+
+    private fun resolvePathValues(vararg values: Pair<String, Any?>) {
+        whenever(valueResolver.supportsValue(any())).thenReturn(true)
+        whenever(valueResolver.resolveValues(PROCESS_INSTANCE_ID, execution, values.map { it.first }))
+            .thenReturn(values.toMap())
     }
 
     private fun restPostWithErrors(bpmnErrors: String) =

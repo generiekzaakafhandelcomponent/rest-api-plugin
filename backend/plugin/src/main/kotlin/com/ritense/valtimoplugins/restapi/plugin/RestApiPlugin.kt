@@ -92,20 +92,51 @@ open class RestApiPlugin(
         @PluginActionProperty resultProcessVariableName: String,
         @PluginActionProperty handledStatusCodes: String? = null,
         @PluginActionProperty bpmnErrors: String? = null,
+    ) = call(execution, "POST", path, resultProcessVariableName, handledStatusCodes, bpmnErrors) { url, variables ->
+        restApiClient.post(url, resolveJson(execution, body), authentication(), variables)
+    }
+
+    @PluginAction(
+        key = "rest-get",
+        title = "REST GET",
+        description = "GETs a path of the API URL and stores the response in a process variable",
+        activityTypes = [SERVICE_TASK_START],
+    )
+    open fun restGet(
+        execution: DelegateExecution,
+        @PluginActionProperty path: String,
+        @PluginActionProperty queryParameters: String?,
+        @PluginActionProperty resultProcessVariableName: String,
+        @PluginActionProperty handledStatusCodes: String? = null,
+        @PluginActionProperty bpmnErrors: String? = null,
+    ) = call(execution, "GET", path, resultProcessVariableName, handledStatusCodes, bpmnErrors) { url, variables ->
+        restApiClient.get(url, resolveQueryParameters(execution, queryParameters), authentication(), variables)
+    }
+
+    /** Runs [request] and stores its response, or maps its HTTP error status as configured. */
+    private fun call(
+        execution: DelegateExecution,
+        method: String,
+        path: String,
+        resultProcessVariableName: String,
+        handledStatusCodes: String?,
+        bpmnErrors: String?,
+        request: (url: String, uriVariables: Map<String, Any>) -> Any?,
     ) {
         val handled = parseStatusCodes(handledStatusCodes)
         val errorCodes = parseBpmnErrors(bpmnErrors)
         require(!path.contains("://")) { "path must be relative to apiUrl, got $path" }
         val url = "${apiUrl.trimEnd('/')}/${path.trimStart('/')}"
-        logger.info { "Executing REST POST at $url" }
+        val (urlTemplate, uriVariables) = resolvePlaceholders(execution, url)
+        logger.info { "Executing REST $method at $url" }
         val result =
             try {
-                restApiClient.post(url, resolveBody(execution, body), authentication())
+                request(urlTemplate, uriVariables)
             } catch (e: HttpStatusCodeException) {
                 val status = e.statusCode.value()
                 val errorCode = errorCodes["$status"] ?: errorCodes["${status / 100}xx"]
                 if (errorCode == null && status !in handled) throw e
-                logger.info { "REST POST at $url returned handled status $status" }
+                logger.info { "REST $method at $url returned handled status $status" }
                 val response = mapOf("status" to status, "body" to parseErrorBody(e.responseBodyAsString))
                 if (errorCode != null) {
                     execution.setVariable(resultProcessVariableName, response)
@@ -161,13 +192,59 @@ open class RestApiPlugin(
             resourceUri,
         )
 
-    /** Resolves value resolver placeholders (e.g. pv:caseId) at any depth of the JSON [body]. */
-    private fun resolveBody(
+    /**
+     * Turns placeholders such as {pv:caseId} into URI variables, so their values are URL-encoded and cannot change the
+     * path. They are renamed, because a colon or slash in the name of a URI variable has a special meaning.
+     */
+    private fun resolvePlaceholders(
         execution: DelegateExecution,
-        body: String?,
+        url: String,
+    ): Pair<String, Map<String, Any>> {
+        val placeholders =
+            PLACEHOLDER
+                .findAll(url)
+                .map { it.groupValues[1] }
+                .distinct()
+                .toList()
+        if (placeholders.isEmpty()) return url to emptyMap()
+        placeholders.forEach {
+            require(':' in it && valueResolver.supportsValue(it)) { "path placeholder {$it} is not a value resolver" }
+        }
+        val resolved = valueResolver.resolveValues(execution.processInstanceId, execution, placeholders)
+        val variables =
+            placeholders.withIndex().associate { (index, placeholder) ->
+                val value = resolved[placeholder]?.toString().orEmpty()
+                require(value.isNotBlank()) { "path placeholder {$placeholder} has no value" }
+                // Dots are not URL-encoded, so these would still lead to another path.
+                require(value != "." && value != "..") { "path placeholder {$placeholder} must not be '$value'" }
+                "p$index" to value
+            }
+        return PLACEHOLDER.replace(url) { "{p${placeholders.indexOf(it.groupValues[1])}}" } to variables
+    }
+
+    /** Lists become repeated parameters; null values (e.g. an unset process variable) are left out. */
+    private fun resolveQueryParameters(
+        execution: DelegateExecution,
+        queryParameters: String?,
+    ): Map<String, List<Any>> {
+        val resolved = resolveJson(execution, queryParameters) ?: return emptyMap()
+        require(resolved is Map<*, *>) { "queryParameters must be a JSON object" }
+        return resolved.entries.associate { (name, value) ->
+            val values = (value as? Collection<*> ?: listOf(value)).filterNotNull()
+            require(values.none { it is Map<*, *> || it is Collection<*> }) {
+                "queryParameters value of '$name' must be a scalar or a list of scalars"
+            }
+            name.toString() to values
+        }
+    }
+
+    /** Resolves value resolver placeholders (e.g. pv:caseId) at any depth of the [json]. */
+    private fun resolveJson(
+        execution: DelegateExecution,
+        json: String?,
     ): Any? {
-        if (body.isNullOrBlank()) return null
-        val tree: Any = objectMapper.readValue(body, Any::class.java)
+        if (json.isNullOrBlank()) return null
+        val tree: Any = objectMapper.readValue(json, Any::class.java)
         val placeholders = mutableListOf<String>()
 
         fun collect(value: Any?): Unit =
@@ -191,6 +268,7 @@ open class RestApiPlugin(
     }
 
     private companion object {
+        val PLACEHOLDER = Regex("""\{([^{}]+)}""")
         val BPMN_ERROR = Regex("""([45](?:\d\d|xx))\s*=\s*([^\s=]+)""")
     }
 }

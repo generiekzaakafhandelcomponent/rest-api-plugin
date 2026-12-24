@@ -15,6 +15,21 @@ to the start of a service task.
 | `handledStatusCodes`        | No       | HTTP error codes that do not fail the task, e.g. `422,409`                                        |
 | `bpmnErrors`                | No       | BPMN error code per HTTP error code or range, e.g. `422=VALIDATION_FAILED, 4xx=CLIENT_ERROR`      |
 
+## Plugin action: REST GET
+
+The `rest-get` action GETs `{apiUrl}/{path}` and stores the JSON response in a process variable. It has the same
+properties as `rest-post`, with `queryParameters` instead of `body`: an optional JSON object such as
+`{"caseId": "pv:caseId"}`, whose values are resolved and URL-encoded.
+
+## Value resolvers in the path
+
+Both actions resolve value resolvers in braces in `path`, e.g. `/cases/{pv:caseId}/notes`. See the
+[plugin reference](documentation/plugin.md#value-resolvers-in-the-path).
+
+## Authentication and errors
+
+Both actions share the authentication and error handling below.
+
 The plugin configuration sets `apiUrl` and the authentication: `NONE`, `CLIENT_SECRET` (OAuth2 client credentials) or
 `PRIVATE_KEY_JWT` (Microsoft Entra ID with a certificate). See [Configuration](documentation/plugin.md#configuration).
 
