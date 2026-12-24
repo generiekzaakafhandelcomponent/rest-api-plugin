@@ -2,6 +2,16 @@
 
 A Valtimo plugin for calling REST APIs from a BPMN service task.
 
+## Features
+
+- **GET, POST and PUT requests** from a service task, with the JSON response stored in a process variable.
+- **Value resolvers** such as `pv:caseId`, `doc:/name` and `case:id` in the path, query parameters and JSON body.
+- **Authentication**: none, OAuth2 client credentials (e.g. Keycloak or Microsoft Entra ID), or a certificate with
+  Microsoft Entra ID. Access tokens are cached and renewed automatically.
+- **Error handling in the process**: continue on chosen HTTP error codes, or turn them into BPMN errors that a boundary
+  event can catch.
+- **Configuration in the Valtimo UI**, in Dutch and English, with examples in the help texts.
+
 ## Plugin action: REST POST
 
 The `rest-post` action POSTs a JSON body to `{apiUrl}/{path}` and stores the JSON response in a process variable. Link it
@@ -15,6 +25,10 @@ to the start of a service task.
 | `handledStatusCodes`        | No       | HTTP error codes that do not fail the task, e.g. `422,409`                                        |
 | `bpmnErrors`                | No       | BPMN error code per HTTP error code or range, e.g. `422=VALIDATION_FAILED, 4xx=CLIENT_ERROR`      |
 
+## Plugin action: REST PUT
+
+The `rest-put` action PUTs a JSON body to `{apiUrl}/{path}`. It has the same properties and behaviour as `rest-post`.
+
 ## Plugin action: REST GET
 
 The `rest-get` action GETs `{apiUrl}/{path}` and stores the JSON response in a process variable. It has the same
@@ -23,12 +37,12 @@ properties as `rest-post`, with `queryParameters` instead of `body`: an optional
 
 ## Value resolvers in the path
 
-Both actions resolve value resolvers in braces in `path`, e.g. `/cases/{pv:caseId}/notes`. See the
+All actions resolve value resolvers in braces in `path`, e.g. `/cases/{pv:caseId}/notes`. See the
 [plugin reference](documentation/plugin.md#value-resolvers-in-the-path).
 
 ## Authentication and errors
 
-Both actions share the authentication and error handling below.
+All actions share the authentication and error handling below.
 
 The plugin configuration sets `apiUrl` and the authentication: `NONE`, `CLIENT_SECRET` (OAuth2 client credentials) or
 `PRIVATE_KEY_JWT` (Microsoft Entra ID with a certificate). See [Configuration](documentation/plugin.md#configuration).
@@ -73,4 +87,4 @@ Follow the [Getting Started](documentation/getting-started.md) guide for setup a
 
 ## Contact
 
--- naam contactpersoon (bedrijfsnaam)
+-- Haiko van der Schaaf (Ritense)

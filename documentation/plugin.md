@@ -10,7 +10,7 @@ The REST API plugin calls a REST API from a BPMN service task.
 
 ```kotlin
 dependencies {
-    implementation("com.ritense.valtimoplugins:rest-api:0.0.1")
+    implementation("com.ritense.valtimoplugins:rest-api:1.0.0")
 }
 ```
 
@@ -19,7 +19,7 @@ dependencies {
 ```json
 {
   "dependencies": {
-    "@valtimo-plugins/rest-api": "0.0.1"
+    "@valtimo-plugins/rest-api": "1.0.0"
   }
 }
 ```
@@ -144,6 +144,11 @@ service task, unless it is listed in `handledStatusCodes` or mapped in `bpmnErro
 | handledStatusCodes        | string | No       | Comma-separated HTTP error codes (400-599), e.g. `422,409`, that do not fail the task. See below            |
 | bpmnErrors                | string | No       | Comma-separated BPMN error code per HTTP error code or range, e.g. `422=VALIDATION_FAILED, 4xx=CLIENT_ERROR`. See below |
 
+### REST PUT
+
+Key: `rest-put`. PUTs a JSON body to `{apiUrl}/{path}`. Parameters, authentication, the retry on HTTP 401 and error
+handling are the same as for [REST POST](#rest-post).
+
 ### REST GET
 
 Key: `rest-get`. GETs `{apiUrl}/{path}` and stores the parsed JSON response in a process variable (`null` when the
@@ -159,7 +164,7 @@ response is empty). Authentication, the retry on HTTP 401 and error handling are
 
 ### Value resolvers in the path
 
-Both actions accept value resolvers in braces in `path`:
+All actions accept value resolvers in braces in `path`:
 
 | path                                 | Example of the called URL                  |
 |--------------------------------------|--------------------------------------------|
@@ -175,7 +180,7 @@ Both actions accept value resolvers in braces in `path`:
 
 ### HTTP errors
 
-These options work the same for both actions.
+These options work the same for all actions.
 
 #### Handling HTTP error codes in the process
 
@@ -206,7 +211,7 @@ flowchart LR
 
 ## Usage
 
-Link a service task to the `rest-post` or `rest-get` action, either in the process link screen or as auto-deployed configuration:
+Link a service task to the `rest-post`, `rest-put` or `rest-get` action, either in the process link screen or as auto-deployed configuration:
 
 ```json
 {

@@ -152,6 +152,26 @@ internal class RestApiClientTest {
     }
 
     @Test
+    fun `put should send json body, encode uri variables and retry once with a new access token on 401`() {
+        val url = "$REST_URL/a%2Fb"
+        expectTokenRequest("token-1")
+        server.expect(once(), requestTo(url)).andRespond(withStatus(HttpStatus.UNAUTHORIZED))
+        expectTokenRequest("token-2")
+        server
+            .expect(once(), requestTo(url))
+            .andExpect(method(HttpMethod.PUT))
+            .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer token-2"))
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(content().json("""{"id": "123"}""", JsonCompareMode.STRICT))
+            .andRespond(withSuccess("""{"ok": true}""", MediaType.APPLICATION_JSON))
+
+        val result = restApiClient.put("$REST_URL/{p0}", mapOf("id" to "123"), CREDENTIALS, mapOf("p0" to "a/b"))
+
+        assertEquals(mapOf("ok" to true), result)
+        server.verify()
+    }
+
+    @Test
     fun `should encode uri variables so they stay one path segment`() {
         val url = "$REST_URL/{p0}"
         val variables = mapOf("p0" to "a/b?c%")
