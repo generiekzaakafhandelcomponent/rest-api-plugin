@@ -16,12 +16,18 @@
 
 package com.ritense.valtimoplugins.restapi.client
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.ritense.valtimoplugins.restapi.auth.ClientSecretAuthentication
 import com.ritense.valtimoplugins.restapi.auth.NoAuthentication
+import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
@@ -109,6 +115,82 @@ internal class RestApiClientTest {
 
         assertThrows<HttpClientErrorException.Unauthorized> { restApiClient.post(REST_URL, null, NoAuthentication) }
         server.verify()
+    }
+
+    @Test
+    fun `get should send encoded query parameters with bearer token and return parsed response`() {
+        expectTokenRequest("token-1")
+        server
+            .expect(once(), requestTo("$REST_URL?page=1&q=a%26b%2Bc%20%7Bd%7D&tag=x&tag=y"))
+            .andExpect(method(HttpMethod.GET))
+            .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer token-1"))
+            .andRespond(withSuccess("""[{"id": 7}]""", MediaType.APPLICATION_JSON))
+
+        val result =
+            restApiClient.get(
+                "$REST_URL?page=1",
+                mapOf("q" to listOf("a&b+c {d}"), "tag" to listOf("x", "y")),
+                CREDENTIALS,
+            )
+
+        assertEquals(listOf(mapOf("id" to 7)), result)
+        server.verify()
+    }
+
+    @Test
+    fun `get should retry exactly once with a new access token when the endpoint returns 401`() {
+        expectTokenRequest("token-1")
+        server.expect(once(), requestTo(REST_URL)).andRespond(withStatus(HttpStatus.UNAUTHORIZED))
+        expectTokenRequest("token-2")
+        server
+            .expect(once(), requestTo(REST_URL))
+            .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer token-2"))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT))
+
+        assertEquals(null, restApiClient.get(REST_URL, emptyMap(), CREDENTIALS))
+        server.verify()
+    }
+
+    @Test
+    fun `should encode uri variables so they stay one path segment`() {
+        val url = "$REST_URL/{p0}"
+        val variables = mapOf("p0" to "a/b?c%")
+        server
+            .expect(once(), requestTo("$REST_URL/a%2Fb%3Fc%25?q=1"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT))
+        server
+            .expect(once(), requestTo("$REST_URL/a%2Fb%3Fc%25"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT))
+
+        restApiClient.get(url, mapOf("q" to listOf(1)), NoAuthentication, variables)
+        restApiClient.post(url, null, NoAuthentication, variables)
+
+        server.verify()
+    }
+
+    @Test
+    fun `should log the actual url of every call at debug level`() {
+        val logger = LoggerFactory.getLogger(RestApiClient::class.java.packageName) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.level = Level.DEBUG
+        logger.addAppender(appender)
+        repeat(2) {
+            server.expect(once(), requestTo(startsWith(REST_URL))).andRespond(withStatus(HttpStatus.NO_CONTENT))
+        }
+        try {
+            restApiClient.get("$REST_URL/{p0}", mapOf("q" to listOf("x y")), NoAuthentication, mapOf("p0" to "Jan"))
+            restApiClient.post("$REST_URL/{p0}", null, NoAuthentication, mapOf("p0" to "Jan"))
+        } finally {
+            logger.detachAppender(appender)
+            logger.level = null
+        }
+
+        assertEquals(
+            listOf("Calling GET $REST_URL/Jan?q=x%20y", "Calling POST $REST_URL/Jan"),
+            appender.list.map { it.formattedMessage },
+        )
     }
 
     private fun expectTokenRequest(accessToken: String) =

@@ -22,4 +22,5 @@ export * from "./lib/plugins/rest-api-plugin/models";
 export * from "./lib/plugins/rest-api-plugin/rest-api-plugin-module";
 export * from "./lib/plugins/rest-api-plugin/rest-api-plugin.specification";
 export * from "./lib/plugins/rest-api-plugin/components/rest-api-plugin-configuration/rest-api-plugin-configuration.component";
+export * from "./lib/plugins/rest-api-plugin/components/rest-get-action-configuration/rest-get-action-configuration.component";
 export * from "./lib/plugins/rest-api-plugin/components/rest-post-action-configuration/rest-post-action-configuration.component";

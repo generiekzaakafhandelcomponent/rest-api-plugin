@@ -110,7 +110,7 @@ internal class BpmnErrorRoutingTest {
         fun serviceTaskStartListener(): ProcessLinkServiceTaskStartListener {
             val client =
                 mock<RestApiClient> {
-                    on { post(any(), anyOrNull(), any()) } doThrow
+                    on { post(any(), anyOrNull(), any(), any()) } doThrow
                         HttpClientErrorException(HttpStatus.UNPROCESSABLE_CONTENT)
                 }
             val plugin =

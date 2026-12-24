@@ -4,5 +4,66 @@
         "activityType": "bpmn:StartEvent:start",
         "processLinkType": "form",
         "formDefinitionName": "start-form-example"
+    },
+    {
+        "activityId": "post-call",
+        "activityType": "bpmn:ServiceTask:start",
+        "processLinkType": "plugin",
+        "pluginDefinitionKey": "rest-api",
+        "pluginActionDefinitionKey": "rest-post",
+        "pluginConfigurationId": "4ac9a49f-4aeb-4f91-86d9-853fd95a1b33",
+        "actionProperties": {
+            "path": "/post",
+            "resultProcessVariableName": "postResult"
+        }
+    },
+    {
+        "activityId": "Activity_1v0w3xm",
+        "activityType": "bpmn:ServiceTask:start",
+        "processLinkType": "plugin",
+        "pluginDefinitionKey": "rest-api",
+        "pluginActionDefinitionKey": "rest-get",
+        "pluginConfigurationId": "4ac9a49f-4aeb-4f91-86d9-853fd95a1b33",
+        "actionProperties": {
+            "path": "/anything/{case:id}",
+            "queryParameters": "{\"name\": \"doc:/name\"}",
+            "resultProcessVariableName": "getResult"
+        }
+    },
+    {
+        "activityId": "Activity_13bq8b5",
+        "activityType": "bpmn:UserTask:create",
+        "processLinkType": "form",
+        "formDefinitionName": "start-form-example"
+    },
+    {
+        "activityId": "Activity_0ex17y0",
+        "activityType": "bpmn:UserTask:create",
+        "processLinkType": "form",
+        "formDefinitionName": "start-form-example"
+    },
+    {
+        "activityId": "Activity_1lqsajs",
+        "activityType": "bpmn:UserTask:create",
+        "processLinkType": "form",
+        "formDefinitionName": "start-form-example"
+    },
+    {
+        "activityId": "Activity_0jdri2i",
+        "activityType": "bpmn:UserTask:create",
+        "processLinkType": "form",
+        "formDefinitionName": "start-form-example"
+    },
+    {
+        "activityId": "Activity_1m1vyvi",
+        "activityType": "bpmn:UserTask:create",
+        "processLinkType": "form",
+        "formDefinitionName": "start-form-example"
+    },
+    {
+        "activityId": "Activity_1190p1y",
+        "activityType": "bpmn:UserTask:create",
+        "processLinkType": "form",
+        "formDefinitionName": "start-form-example"
     }
 ]
