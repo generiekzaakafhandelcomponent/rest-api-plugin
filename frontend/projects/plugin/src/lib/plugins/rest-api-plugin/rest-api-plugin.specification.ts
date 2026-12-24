@@ -27,6 +27,8 @@ const restApiPluginSpecification: PluginSpecification = {
   functionConfigurationComponents: {
     "rest-get": RestGetActionConfigurationComponent,
     "rest-post": RestPostActionConfigurationComponent,
+    // PUT has the same properties as POST.
+    "rest-put": RestPostActionConfigurationComponent,
   },
   pluginTranslations: {
     nl: {
@@ -65,6 +67,7 @@ const restApiPluginSpecification: PluginSpecification = {
       resultProcessVariableNameTooltip: "Bijv. apiResult. Daarna te gebruiken als pv:apiResult of in een gateway, bijv. ${apiResult.status == 422}.",
       "rest-get": "REST GET",
       "rest-post": "REST POST",
+      "rest-put": "REST PUT",
       path: "Pad (relatief aan de API URL)",
       pathTooltip: "Zet value resolvers tussen accolades, bijv. /cases/{pv:caseId} of /customers/{doc:/customer/id}. doc: leest een veld uit het document, niet het ID van het dossier. De waarde wordt URL-gecodeerd; de taak faalt als de waarde leeg is.",
       queryParameters: "Queryparameters (JSON-object, waarden mogen value resolvers zijn zoals pv:naam of doc:/pad)",
@@ -112,6 +115,7 @@ const restApiPluginSpecification: PluginSpecification = {
       resultProcessVariableNameTooltip: "E.g. apiResult. Use it afterwards as pv:apiResult or in a gateway, e.g. ${apiResult.status == 422}.",
       "rest-get": "REST GET",
       "rest-post": "REST POST",
+      "rest-put": "REST PUT",
       path: "Path (relative to the API URL)",
       pathTooltip: "Put value resolvers in braces, e.g. /cases/{pv:caseId} or /customers/{doc:/customer/id}. doc: reads a field of the document, not the ID of the case. The value is URL-encoded; the task fails when it is empty.",
       queryParameters: "Query parameters (JSON object, values may be value resolvers such as pv:name or doc:/path)",

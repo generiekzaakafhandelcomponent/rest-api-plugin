@@ -273,6 +273,43 @@ internal class RestApiPluginTest {
     }
 
     @Test
+    fun `rest-put should resolve path and body and store the response`() {
+        configureOAuth2()
+        whenever(valueResolver.supportsValue(any())).thenAnswer { (it.arguments[0] as String).startsWith("pv:") }
+        whenever(valueResolver.resolveValues(PROCESS_INSTANCE_ID, execution, listOf("pv:id")))
+            .thenReturn(mapOf("pv:id" to "123"))
+        whenever(restApiClient.put(any(), any(), any(), any())).thenReturn(mapOf("ok" to true))
+
+        plugin.restPut(execution, "/cases/{pv:id}", """{"case": {"id": "pv:id"}}""", "result")
+
+        verify(restApiClient).put(
+            "https://api.example.com/cases/{p0}",
+            mapOf("case" to mapOf("id" to "123")),
+            OAUTH2,
+            mapOf("p0" to "123"),
+        )
+        verify(execution).setVariable("result", mapOf("ok" to true))
+    }
+
+    @Test
+    fun `rest-put should handle error statuses like rest-post`() {
+        whenever(restApiClient.put(any(), anyOrNull(), any(), any()))
+            .thenThrow(HttpClientErrorException(HttpStatus.CONFLICT))
+
+        plugin.restPut(execution, "/cases/1", null, "handled", "409")
+        val e =
+            assertThrows<BpmnError> {
+                plugin.restPut(execution, "/cases/1", null, "mapped", bpmnErrors = "409=DUPLICATE")
+            }
+        assertThrows<HttpClientErrorException> { plugin.restPut(execution, "/cases/1", null, "failed") }
+
+        assertEquals("DUPLICATE", e.errorCode)
+        verify(execution).setVariable("handled", mapOf("status" to 409, "body" to null))
+        verify(execution).setVariable("mapped", mapOf("status" to 409, "body" to null))
+        verify(execution, never()).setVariable(eq("failed"), any())
+    }
+
+    @Test
     fun `should pass value resolvers in the path as uri variables`() {
         resolvePathValues("pv:id" to 123, "doc:/note/id" to "a/b")
 

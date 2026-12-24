@@ -21,6 +21,7 @@ import com.ritense.valtimoplugins.restapi.auth.AccessTokenProvider
 import com.ritense.valtimoplugins.restapi.auth.OAuth2Authentication
 import com.ritense.valtimoplugins.restapi.auth.RestApiAuthentication
 import io.github.oshai.kotlinlogging.KotlinLogging
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.http.client.ClientHttpRequest
 import org.springframework.stereotype.Component
@@ -41,7 +42,15 @@ class RestApiClient(
         body: Any?,
         authentication: RestApiAuthentication,
         uriVariables: Map<String, Any> = emptyMap(),
-    ): Any? = withAccessToken(authentication) { sendPost(url, uriVariables, body, it) }
+    ): Any? = withAccessToken(authentication) { sendBody(HttpMethod.POST, url, uriVariables, body, it) }
+
+    /** PUTs [body] as JSON and returns the parsed JSON response (Map, List or scalar), or null when empty. */
+    fun put(
+        url: String,
+        body: Any?,
+        authentication: RestApiAuthentication,
+        uriVariables: Map<String, Any> = emptyMap(),
+    ): Any? = withAccessToken(authentication) { sendBody(HttpMethod.PUT, url, uriVariables, body, it) }
 
     /** GETs [url] with URL-encoded [queryParameters] and returns the parsed JSON response, or null when empty. */
     fun get(
@@ -96,14 +105,15 @@ class RestApiClient(
             .retrieve()
             .body(Any::class.java)
 
-    private fun sendPost(
+    private fun sendBody(
+        method: HttpMethod,
         url: String,
         uriVariables: Map<String, Any>,
         body: Any?,
         accessToken: String?,
     ): Any? =
         restClient
-            .post()
+            .method(method)
             .uri(url, uriVariables)
             .headers { headers -> accessToken?.let { headers.setBearerAuth(it) } }
             .httpRequest(::logRequest)

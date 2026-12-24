@@ -31,6 +31,19 @@
         }
     },
     {
+        "activityId": "Activity_0jsd1t9",
+        "activityType": "bpmn:ServiceTask:start",
+        "processLinkType": "plugin",
+        "pluginDefinitionKey": "rest-api",
+        "pluginActionDefinitionKey": "rest-put",
+        "pluginConfigurationId": "4ac9a49f-4aeb-4f91-86d9-853fd95a1b33",
+        "actionProperties": {
+            "path": "/anything/{case:id}",
+            "body": "{\"name\": \"doc:/name\"}",
+            "resultProcessVariableName": "putResult"
+        }
+    },
+    {
         "activityId": "Activity_13bq8b5",
         "activityType": "bpmn:UserTask:create",
         "processLinkType": "form",

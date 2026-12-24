@@ -97,6 +97,23 @@ open class RestApiPlugin(
     }
 
     @PluginAction(
+        key = "rest-put",
+        title = "REST PUT",
+        description = "PUTs a JSON body to a path of the API URL and stores the response in a process variable",
+        activityTypes = [SERVICE_TASK_START],
+    )
+    open fun restPut(
+        execution: DelegateExecution,
+        @PluginActionProperty path: String,
+        @PluginActionProperty body: String?,
+        @PluginActionProperty resultProcessVariableName: String,
+        @PluginActionProperty handledStatusCodes: String? = null,
+        @PluginActionProperty bpmnErrors: String? = null,
+    ) = call(execution, "PUT", path, resultProcessVariableName, handledStatusCodes, bpmnErrors) { url, variables ->
+        restApiClient.put(url, resolveJson(execution, body), authentication(), variables)
+    }
+
+    @PluginAction(
         key = "rest-get",
         title = "REST GET",
         description = "GETs a path of the API URL and stores the response in a process variable",
